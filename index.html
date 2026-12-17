@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Story2Video | AI Video Maker</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700;900&family=Hind+Siliguri:wght@400;700&family=Anek+Bangla:wght@400;800&family=Tiro+Bangla&family=Baloo+Da+2:wght@500;800&family=Inter:wght@400;600;800&family=Bebas+Neue&display=swap" rel="stylesheet">
+</head>
+<body>
+<header>
+  <h1><span>Story2Video</span> &nbsp;AI Video Maker</h1>
+  <span class="pill" id="pillAI">AI: scanning...</span>
+  <span class="pill" id="pillProxy">proxy: ?</span>
+  <div class="sp"></div>
+  <button class="sm" id="btnSaveProj">Save project</button>
+  <button class="sm" id="btnLoadProj">Load project</button>
+  <input type="file" id="fileProj" accept=".json" hidden>
+</header>
+
+<main>
+<div class="left">
+
+  <details open><summary>1. Story and AI script</summary><div class="body">
+    <label>Your story idea
+      <textarea data-k="story" placeholder="e.g. A rickshaw puller in Dhaka finds a lost bag with a diary inside..."></textarea>
+    </label>
+    <div class="row">
+      <label>Script language
+        <select data-k="lang">
+          <option value="Bangla (Bengali script)">Bangla</option>
+          <option value="English">English</option>
+          <option value="Hindi (Devanagari script)">Hindi</option>
+          <option value="Urdu">Urdu</option>
+        </select>
+      </label>
+      <label>Video type
+        <select data-k="genre">
+          <option>Emotional storytelling</option><option>Explainer</option><option>Motivational</option>
+          <option>Kids story</option><option>Horror / suspense</option><option>Product ad</option>
+          <option>News summary</option><option>Facts and trivia</option><option>History</option><option>Comedy</option>
+        </select>
+      </label>
+    </div>
+    <div class="row3">
+      <label><span class="lab-top">Scenes <output data-o="nScenes"></output></span><input type="range" min="3" max="20" data-k="nScenes"></label>
+      <label><span class="lab-top">Target secs <output data-o="targetSec"></output></span><input type="range" min="15" max="180" step="5" data-k="targetSec"></label>
+      <label>Tone
+        <select data-k="tone"><option>warm</option><option>dramatic</option><option>playful</option><option>serious</option><option>inspiring</option><option>mysterious</option></select>
+      </label>
+    </div>
+    <label>AI engine on this PC
+      <select id="aiPick" data-k="aiPick"></select>
+    </label>
+    <div id="customAI" class="hidden">
+      <div class="row">
+        <label>API type<select data-k="cType"><option value="openai">OpenAI-compatible</option><option value="ollama">Ollama</option></select></label>
+        <label>Base URL<input type="text" data-k="cBase" placeholder="http://localhost:8080"></label>
+      </div>
+      <div class="row">
+        <label>Model name<input type="text" data-k="cModel" placeholder="model id"></label>
+        <label>API key (optional)<input type="password" data-k="cKey"></label>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="primary" id="btnGen">Generate script with AI</button>
+      <button id="btnScan">Rescan AI engines</button>
+      <button id="btnSplit">Use my text as script</button>
+    </div>
+    <div class="bar"><i id="genBar"></i></div>
+    <div class="status" id="genStatus"></div>
+    <div class="hint">Finds Ollama, LM Studio, llama.cpp, KoboldCpp, Jan, GPT4All and text-generation-webui automatically. Nothing leaves your PC.</div>
+  </div></details>
+
+  <details open><summary>2. Scenes (edit freely)</summary><div class="body">
+    <div class="row">
+      <label>Video title (title card)<input type="text" data-k="titleText"></label>
+      <label>Subtitle<input type="text" data-k="subText"></label>
+    </div>
+    <div class="scenes" id="scenes"></div>
+    <div class="btns"><button id="btnAddScene">+ Add scene</button><button class="danger" id="btnClear">Clear all</button></div>
+  </div></details>
+
+  <details open><summary>3. Voice (Bangla narration)</summary><div class="body">
+    <label>Voice provider
+      <select data-k="ttsProv">
+        <option value="cartesia">Cartesia</option>
+        <option value="vosu">Vosu (custom endpoint)</option>
+        <option value="none">No voice (silent, timed by text)</option>
+      </select>
+    </label>
+    <label>API key<input type="password" data-k="ttsKey" placeholder="paste your API key"></label>
+    <label class="chk"><input type="checkbox" data-k="rememberKeys"> Remember keys on this PC (browser storage)</label>
+    <div id="cartBox">
+      <div class="row">
+        <label>Model<input type="text" data-k="cModelId" placeholder="sonic-3.5"></label>
+        <label>Language code<input type="text" data-k="ttsLang" placeholder="bn"></label>
+      </div>
+      <label>Voice
+        <div class="btns" style="flex-wrap:nowrap"><select id="voiceSel" data-k="voiceId" style="flex:1"></select><button class="sm" id="btnVoices">Load voices</button></div>
+      </label>
+      <label>...or paste a voice ID<input type="text" data-k="voiceId" id="voiceManual" placeholder="voice uuid"></label>
+    </div>
+    <div id="vosuBox" class="hidden">
+      <label>Vosu speech endpoint URL<input type="text" data-k="vosuUrl" placeholder="https://.../speech"></label>
+      <div class="row">
+        <label>Voice<input type="text" data-k="vosuVoice"></label>
+        <label>Model (optional)<input type="text" data-k="vosuModel"></label>
+      </div>
+      <div class="note">I could not find a public Vosu REST spec. This sends POST JSON {text, voice, model, language, speed} with a Bearer key and accepts audio bytes or JSON containing an audio URL. Adjust js/tts.js if Vosu's real format differs.</div>
+    </div>
+    <div class="row3">
+      <label><span class="lab-top">Speed <output data-o="voiceSpeed"></output></span><input type="range" min="0.6" max="1.5" step="0.05" data-k="voiceSpeed"></label>
+      <label><span class="lab-top">Pause <output data-o="pad"></output>s</span><input type="range" min="0" max="2" step="0.1" data-k="pad"></label>
+      <label><span class="lab-top">Voice vol <output data-o="voiceVol"></output></span><input type="range" min="0" max="1.5" step="0.05" data-k="voiceVol"></label>
+    </div>
+    <div class="btns">
+      <button class="primary" id="btnVoice">Generate voice for all scenes</button>
+      <button id="btnVoiceOne" class="sm">Test current scene</button>
+    </div>
+    <div class="bar"><i id="voiceBar"></i></div>
+    <div class="status" id="voiceStatus"></div>
+    <div class="row">
+      <label>Background music
+        <select data-k="music">
+          <option value="none">None</option><option value="calm">Calm pad</option><option value="hope">Uplifting pad</option>
+          <option value="dark">Dark drone</option><option value="pulse">Soft pulse</option><option value="file">My own file</option>
+        </select>
+      </label>
+      <label><span class="lab-top">Music vol <output data-o="musicVol"></output></span><input type="range" min="0" max="1" step="0.02" data-k="musicVol"></label>
+    </div>
+    <label id="musicFileBox" class="hidden">Music file<input type="file" id="musicFile" accept="audio/*"></label>
+  </div></details>
+
+  <details><summary>4. Format and quality</summary><div class="body">
+    <div class="row3">
+      <label>Aspect
+        <select data-k="aspect">
+          <option value="9:16">9:16 Reels/Shorts</option><option value="16:9">16:9 YouTube</option>
+          <option value="1:1">1:1 Square</option><option value="4:5">4:5 Feed</option>
+          <option value="3:4">3:4 Portrait</option><option value="21:9">21:9 Cinema</option>
+        </select>
+      </label>
+      <label>Short side
+        <select data-k="res"><option value="480">480p</option><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option></select>
+      </label>
+      <label>FPS<select data-k="fps"><option value="24">24</option><option value="30">30</option><option value="60">60</option></select></label>
+    </div>
+  </div></details>
+
+  <details open><summary>5. Look and visuals</summary><div class="body">
+    <div class="row">
+      <label>Colour theme<select data-k="theme" id="themeSel"></select></label>
+      <label>Background style
+        <select data-k="bgStyle">
+          <option value="aurora">Aurora glow</option><option value="flow">Flowing light</option><option value="particles">Floating particles</option>
+          <option value="geometric">Geometric shapes</option><option value="waves">Layered waves</option><option value="grid">Synthwave grid</option>
+          <option value="bokeh">Bokeh lights</option><option value="stars">Starfield</option><option value="rays">Sun rays</option>
+          <option value="matrix">Digital rain</option><option value="plain">Plain gradient</option>
+          <option value="mix">Mix (cycle per scene)</option><option value="ai">Let AI choose per scene</option>
+        </select>
+      </label>
+    </div>
+    <div class="sw" id="swatches"></div>
+    <div class="row">
+      <label>Font
+        <select data-k="font">
+          <option>Noto Sans Bengali</option><option>Hind Siliguri</option><option>Anek Bangla</option><option>Tiro Bangla</option>
+          <option>Baloo Da 2</option><option>Nirmala UI</option><option>Kalpurush</option><option>Inter</option><option>Bebas Neue</option>
+        </select>
+      </label>
+      <label>Caption style
+        <select data-k="capStyle">
+          <option value="box">Box</option><option value="outline">Outline</option><option value="karaoke">Karaoke highlight</option>
+          <option value="neon">Neon glow</option><option value="plain">Plain shadow</option>
+        </select>
+      </label>
+    </div>
+    <div class="row3">
+      <label>Caption position<select data-k="capPos"><option value="bottom">Bottom</option><option value="center">Center</option><option value="top">Top</option></select></label>
+      <label>Caption animation
+        <select data-k="capAnim"><option value="fade">Fade up</option><option value="type">Typewriter</option><option value="word">Word by word</option><option value="pop">Pop</option><option value="slide">Slide in</option><option value="none">None</option></select>
+      </label>
+      <label>Caption source<select data-k="capSrc"><option value="narr">Narration text</option><option value="short">Short caption</option><option value="off">Hidden</option></select></label>
+    </div>
+    <div class="row">
+      <label><span class="lab-top">Caption size <output data-o="capSize"></output></span><input type="range" min="3" max="12" step="0.25" data-k="capSize"></label>
+      <label><span class="lab-top">Background speed <output data-o="bgSpeed"></output></span><input type="range" min="0.2" max="3" step="0.1" data-k="bgSpeed"></label>
+    </div>
+    <div class="row">
+      <label><span class="lab-top">Density <output data-o="density"></output></span><input type="range" min="0.3" max="2.5" step="0.1" data-k="density"></label>
+      <label><span class="lab-top">Camera drift (Ken Burns) <output data-o="kenburns"></output></span><input type="range" min="0" max="2" step="0.1" data-k="kenburns"></label>
+    </div>
+    <div class="row">
+      <label>Transition
+        <select data-k="transition">
+          <option value="fade">Fade</option><option value="slide">Slide</option><option value="zoom">Zoom</option><option value="wipe">Wipe</option>
+          <option value="circle">Circle reveal</option><option value="glitch">Glitch</option><option value="flash">Flash</option>
+          <option value="random">Random</option><option value="none">Cut</option>
+        </select>
+      </label>
+      <label><span class="lab-top">Transition secs <output data-o="transDur"></output></span><input type="range" min="0.2" max="1.5" step="0.1" data-k="transDur"></label>
+    </div>
+    <div class="row">
+      <label>Colour grade
+        <select data-k="grade"><option value="none">None</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="noir">Noir</option><option value="vivid">Vivid</option><option value="vintage">Vintage</option></select>
+      </label>
+      <label>Letterbox
+        <select data-k="letterbox"><option value="0">Off</option><option value="8">Slim</option><option value="12">Cinema</option></select>
+      </label>
+    </div>
+    <div class="row3">
+      <label class="chk"><input type="checkbox" data-k="showIcon"> Scene emoji</label>
+      <label class="chk"><input type="checkbox" data-k="vignette"> Vignette</label>
+      <label class="chk"><input type="checkbox" data-k="grain"> Film grain</label>
+      <label class="chk"><input type="checkbox" data-k="progress"> Progress bar</label>
+      <label class="chk"><input type="checkbox" data-k="titleCard"> Title card</label>
+      <label class="chk"><input type="checkbox" data-k="outro"> End card</label>
+    </div>
+    <div class="row">
+      <label>End card text<input type="text" data-k="outroText" placeholder="Thanks for watching"></label>
+      <label>Watermark / channel name<input type="text" data-k="watermark"></label>
+    </div>
+    <label>Global background image (optional)<input type="file" id="bgImgFile" accept="image/*"></label>
+    <label><span class="lab-top">Image dimming <output data-o="dim"></output></span><input type="range" min="0" max="0.9" step="0.05" data-k="dim"></label>
+  </div></details>
+
+  <details open><summary>6. Export</summary><div class="body">
+    <div class="row">
+      <label>File type<select id="mimeSel" data-k="mime"></select></label>
+      <label><span class="lab-top">Bitrate <output data-o="mbps"></output> Mbps</span><input type="range" min="2" max="30" step="1" data-k="mbps"></label>
+    </div>
+    <div class="note">Export records the preview in real time (and the video plays while recording). Keep this tab visible until it finishes.</div>
+    <div class="btns">
+      <button class="good" id="btnExport">Render and download video</button>
+      <button id="btnStopExport" class="danger hidden">Stop</button>
+    </div>
+    <div class="bar"><i id="expBar"></i></div>
+    <div class="status" id="expStatus"></div>
+  </div></details>
+
+</div>
+
+<div class="right">
+  <div class="stage">
+    <div class="cv"><canvas id="cv" width="540" height="960"></canvas></div>
+    <div class="ctrl">
+      <button id="btnPlay" class="primary">Play</button>
+      <input type="range" id="seek" min="0" max="1000" value="0">
+      <span class="time" id="timeLbl">0:00 / 0:00</span>
+    </div>
+    <div class="tl" id="tl"></div>
+    <div class="hint" id="infoLbl"></div>
+  </div>
+</div>
+</main>
+
+<script src="js/engine.js"></script>
+<script src="js/net.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/tts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
